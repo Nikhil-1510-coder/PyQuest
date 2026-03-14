@@ -1,0 +1,11 @@
+{
+  "name": "pyquest",
+  "version": "1.0.0",
+  "description": "Learn Python Through Maze Puzzles",
+  "scripts": {
+    "dev": "python backend/server.py",
+    "vercel-build": "echo 'Build complete'"
+  },
+  "keywords": ["python", "educational", "maze", "game"],
+  "author": "Nikhil"
+}
