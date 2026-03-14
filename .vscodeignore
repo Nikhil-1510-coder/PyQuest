@@ -1,0 +1,17 @@
+.git
+.gitignore
+node_modules
+.env
+.venv
+venv
+env
+__pycache__
+*.pyc
+.pytest_cache
+.coverage
+build/
+dist/
+*.egg-info/
+.idea/
+.DS_Store
+Thumbs.db
