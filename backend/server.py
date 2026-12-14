@@ -265,8 +265,15 @@ def reset_progress():
 @app.route("/<path:path>")
 def serve_frontend(path):
     """Serve frontend files. Falls back to index.html for SPA routing."""
-    target = os.path.join(FRONTEND_DIR, path)
-    if path and os.path.exists(target):
+    base_dir = os.path.abspath(FRONTEND_DIR)
+    target = os.path.abspath(os.path.normpath(os.path.join(base_dir, path)))
+
+    # Only allow paths that remain inside the frontend directory.
+    if (
+        path
+        and os.path.commonpath([base_dir, target]) == base_dir
+        and os.path.exists(target)
+    ):
         return send_from_directory(FRONTEND_DIR, path)
     return send_from_directory(FRONTEND_DIR, "index.html")
 
