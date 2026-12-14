@@ -109,8 +109,9 @@ def get_puzzles():
             entry = {k: v for k, v in p.items() if k != "solution"}
             safe.append(entry)
         return jsonify({"status": "ok", "puzzles": safe})
-    except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500
+    except Exception:
+        app.logger.exception("Failed to load puzzles")
+        return jsonify({"status": "error", "message": "An internal error occurred."}), 500
 
 
 @app.route("/api/puzzles/<int:puzzle_id>", methods=["GET"])
