@@ -281,4 +281,5 @@ if __name__ == "__main__":
     print("\n  🐍 PyQuest Backend Server")
     print("  ─────────────────────────")
     print("  http://localhost:5000\n")
-    app.run(debug=True, port=5000, host="0.0.0.0")
+    debug_mode = os.getenv("FLASK_DEBUG", "0").lower() in ("1", "true", "yes", "on")
+    app.run(debug=debug_mode, port=5000, host="0.0.0.0")
