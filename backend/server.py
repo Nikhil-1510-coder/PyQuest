@@ -202,23 +202,26 @@ def run_code():
             "output":  output,
         })
     except UnsafeCodeError as e:
+        app.logger.warning("Unsafe code rejected during run_code: %s", e)
         return jsonify({
             "status": "error",
-            "message": f"Unsafe code rejected: {e}",
+            "message": "Unsafe code rejected",
             "moves": move_log,
             "output": stdout_capture.getvalue(),
         }), 400
     except SyntaxError as e:
+        app.logger.warning("SyntaxError during run_code on line %s: %s", e.lineno, e)
         return jsonify({
             "status":  "syntax_error",
-            "message": f"SyntaxError on line {e.lineno}: {e.msg}",
+            "message": f"Syntax error on line {e.lineno}",
             "moves":   move_log,
             "output":  stdout_capture.getvalue(),
         })
-    except Exception as e:
+    except Exception:
+        app.logger.exception("Unhandled runtime error during run_code")
         return jsonify({
             "status":  "runtime_error",
-            "message": f"{type(e).__name__}: {e}",
+            "message": "Runtime error while executing code",
             "moves":   move_log,
             "output":  stdout_capture.getvalue(),
         })
