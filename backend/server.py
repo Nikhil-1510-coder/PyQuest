@@ -18,6 +18,7 @@ import traceback
 from io import StringIO
 from contextlib import redirect_stdout
 from flask import Flask, jsonify, request, send_from_directory
+from werkzeug.utils import safe_join
 
 # ── App Setup ─────────────────────────────────────────────────
 BASE_DIR     = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -266,14 +267,10 @@ def reset_progress():
 def serve_frontend(path):
     """Serve frontend files. Falls back to index.html for SPA routing."""
     base_dir = os.path.abspath(FRONTEND_DIR)
-    target = os.path.abspath(os.path.normpath(os.path.join(base_dir, path)))
+    target = safe_join(base_dir, path) if path else None
 
     # Only allow paths that remain inside the frontend directory.
-    if (
-        path
-        and os.path.commonpath([base_dir, target]) == base_dir
-        and os.path.exists(target)
-    ):
+    if path and target is not None and os.path.exists(target):
         return send_from_directory(FRONTEND_DIR, path)
     return send_from_directory(FRONTEND_DIR, "index.html")
 
