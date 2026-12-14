@@ -12,6 +12,7 @@ Run:
 """
 
 import os
+import ast
 import json
 import traceback
 from io import StringIO
@@ -125,6 +126,49 @@ def get_puzzle(puzzle_id):
         return jsonify({"status": "error", "message": str(e)}), 500
 
 
+class UnsafeCodeError(Exception):
+    """Raised when submitted player code uses disallowed syntax."""
+
+
+def _validate_player_code(code: str):
+    """
+    Parse and validate player code AST.
+    Raises UnsafeCodeError for disallowed constructs.
+    Returns parsed AST on success.
+    """
+    tree = ast.parse(code, mode="exec")
+
+    blocked_nodes = (
+        ast.Import,
+        ast.ImportFrom,
+        ast.Global,
+        ast.Nonlocal,
+        ast.With,
+        ast.AsyncWith,
+        ast.Try,
+        ast.Raise,
+        ast.ClassDef,
+        ast.Lambda,
+    )
+    blocked_calls = {"eval", "exec", "compile", "__import__", "open", "input"}
+
+    for node in ast.walk(tree):
+        if isinstance(node, blocked_nodes):
+            raise UnsafeCodeError(f"Disallowed syntax: {type(node).__name__}")
+
+        if isinstance(node, ast.Attribute) and node.attr.startswith("__"):
+            raise UnsafeCodeError("Disallowed attribute access")
+
+        if isinstance(node, ast.Name) and node.id in {"__builtins__", "__globals__", "__class__"}:
+            raise UnsafeCodeError(f"Disallowed name: {node.id}")
+
+        if isinstance(node, ast.Call):
+            if isinstance(node.func, ast.Name) and node.func.id in blocked_calls:
+                raise UnsafeCodeError(f"Disallowed function call: {node.func.id}")
+
+    return tree
+
+
 @app.route("/api/run", methods=["POST"])
 def run_code():
     """
@@ -147,14 +191,22 @@ def run_code():
     stdout_capture = StringIO()
 
     try:
+        parsed = _validate_player_code(code)
         with redirect_stdout(stdout_capture):
-            exec(compile(code, "<player_code>", "exec"), namespace)  # noqa: S102
+            exec(compile(parsed, "<player_code>", "exec"), namespace)  # noqa: S102
         output = stdout_capture.getvalue()
         return jsonify({
             "status":  "ok",
             "moves":   move_log,
             "output":  output,
         })
+    except UnsafeCodeError as e:
+        return jsonify({
+            "status": "error",
+            "message": f"Unsafe code rejected: {e}",
+            "moves": move_log,
+            "output": stdout_capture.getvalue(),
+        }), 400
     except SyntaxError as e:
         return jsonify({
             "status":  "syntax_error",
